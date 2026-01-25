@@ -1,0 +1,14 @@
+{
+  "name": "load-generator",
+  "version": "1.0.0",
+  "description": "Load Generator Service - TypeScript/NestJS",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "start:dev": "ts-node src/main.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
