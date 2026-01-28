@@ -46,7 +46,6 @@ export class LoadService implements OnModuleDestroy {
       await this.sendRequest();
     }, intervalMs);
 
-    // Handle duration if specified
     if (startLoadDto?.duration) {
       this.durationTimeoutId = setTimeout(() => {
         this.stop();
@@ -90,7 +89,6 @@ export class LoadService implements OnModuleDestroy {
   updateConfig(config: LoadConfigDto): { status: string; message: string; config: LoadConfigDto } {
     const wasRunning = this.isRunning;
 
-    // Stop if running to apply new RPS
     if (wasRunning && config.rps && config.rps !== this.rps) {
       this.stop();
     }
@@ -107,7 +105,6 @@ export class LoadService implements OnModuleDestroy {
       this.errorInjectionRate = config.error_injection_rate;
     }
 
-    // Restart if was running and RPS changed
     if (wasRunning && config.rps && config.rps !== this.rps) {
       this.start();
     }
@@ -152,14 +149,11 @@ export class LoadService implements OnModuleDestroy {
     try {
       this.requestsSent++;
 
-      // Error injection
       if (Math.random() < this.errorInjectionRate) {
-        // Intentionally send bad request
         await this.httpClient.get('/nonexistent-' + Math.random());
         return;
       }
 
-      // Decide whether to create or redirect
       if (Math.random() < this.createRatio) {
         await this.createUrl();
       } else {
@@ -186,7 +180,6 @@ export class LoadService implements OnModuleDestroy {
 
   private async redirectUrl(): Promise<void> {
     if (this.createdShortCodes.length === 0) {
-      // If no URLs created yet, create one
       await this.createUrl();
       return;
     }
@@ -196,7 +189,6 @@ export class LoadService implements OnModuleDestroy {
       const shortCode = this.createdShortCodes[randomIndex];
       await this.httpClient.get(`/${shortCode}`, { maxRedirects: 0, validateStatus: () => true });
     } catch (error) {
-      // This is expected for redirects
     }
   }
 

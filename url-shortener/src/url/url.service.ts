@@ -7,6 +7,7 @@ import { UrlResponseDto } from './dto/url-response.dto';
 import { UrlStatsDto } from './dto/url-stats.dto';
 import { randomBytes } from 'crypto';
 import { MetricsService } from '../observability/metrics.service';
+import { RedirectStatus, DbOperation } from '../observability/metrics.constants';
 
 @Injectable()
 export class UrlService {
@@ -36,7 +37,6 @@ export class UrlService {
       let attempts = 0;
       const maxAttempts = 10;
 
-      // Generate unique short code
       do {
         shortCode = this.generateShortCode();
         const existing = await this.urlRepository.findOne({ where: { short_code: shortCode } });
@@ -55,9 +55,8 @@ export class UrlService {
 
       await this.urlRepository.save(shortenedUrl);
 
-      // Update metrics
       this.metricsService.incrementUrlsCreated();
-      this.metricsService.recordDbQueryDuration('create', Date.now() - startTime);
+      this.metricsService.recordDbQueryDuration(DbOperation.CREATE, Date.now() - startTime);
 
       const baseUrl = process.env.BASE_URL || 'http://localhost:8000';
 
@@ -67,7 +66,7 @@ export class UrlService {
         original_url: urlCreateDto.url,
       };
     } catch (error) {
-      this.metricsService.recordDbQueryDuration('create', Date.now() - startTime);
+      this.metricsService.recordDbQueryDuration(DbOperation.CREATE, Date.now() - startTime);
       throw error;
     }
   }
@@ -79,22 +78,21 @@ export class UrlService {
       const url = await this.urlRepository.findOne({ where: { short_code: shortCode } });
 
       if (!url) {
-        this.metricsService.incrementRedirects('not_found');
-        this.metricsService.recordDbQueryDuration('redirect', Date.now() - startTime);
+        this.metricsService.incrementRedirects(RedirectStatus.NOT_FOUND);
+        this.metricsService.recordDbQueryDuration(DbOperation.REDIRECT, Date.now() - startTime);
         throw new NotFoundException('URL not found');
       }
 
-      // Increment access count
       url.access_count += 1;
       await this.urlRepository.save(url);
 
-      this.metricsService.incrementRedirects('success');
-      this.metricsService.recordDbQueryDuration('redirect', Date.now() - startTime);
+      this.metricsService.incrementRedirects(RedirectStatus.SUCCESS);
+      this.metricsService.recordDbQueryDuration(DbOperation.REDIRECT, Date.now() - startTime);
 
       return url.original_url;
     } catch (error) {
       if (!(error instanceof NotFoundException)) {
-        this.metricsService.recordDbQueryDuration('redirect', Date.now() - startTime);
+        this.metricsService.recordDbQueryDuration(DbOperation.REDIRECT, Date.now() - startTime);
       }
       throw error;
     }
