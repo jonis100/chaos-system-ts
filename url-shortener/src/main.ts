@@ -8,7 +8,6 @@ async function bootstrap() {
     logger: ['log', 'error', 'warn', 'debug', 'verbose'],
   });
 
-  // Enable validation
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -17,7 +16,6 @@ async function bootstrap() {
     }),
   );
 
-  // Setup Swagger
   const config = new DocumentBuilder()
     .setTitle('URL Shortener API')
     .setDescription('ChaosSystem - URL Shortener Service built with NestJS and TypeScript')
